@@ -13,8 +13,9 @@ import (
 	"github.com/ollama/ollama/cmd/tui"
 )
 
-// Steps show one by one as they run, the latest few when there are many. Once
-// they're done they are one gray line, so the words stand out.
+// Steps show one by one as they run and stay when they're done, in gray, so the
+// words stand out and nothing moves. When there are many, the first row sums up
+// the earlier ones.
 const (
 	stepsShown    = 5
 	filesNamed    = 3
@@ -187,18 +188,16 @@ func groupRows(steps []chatEntry, width int, show showing, live bool) []string {
 			for _, step := range group {
 				add(stepRows(step, width, true))
 			}
-		case live:
-			// The one in progress goes under the ones that are done.
-			if earlier := len(group) - stepsShown; earlier > 1 {
+		case len(group) == 1 && !live:
+			lines = stepRows(group[0], width, false)
+		default:
+			if len(group) > stepsShown {
+				earlier := len(group) - stepsShown + 1
 				lines, group = append(lines, workLine(group[:earlier], width)), group[earlier:]
 			}
 			for _, step := range group {
-				lines = append(lines, stepLine(step, width, true))
+				lines = append(lines, stepLine(step, width, live))
 			}
-		case len(group) == 1:
-			lines = stepRows(group[0], width, false)
-		case len(group) > 1:
-			lines = append(lines, workLine(group, width))
 		}
 		add(lines)
 		group = nil

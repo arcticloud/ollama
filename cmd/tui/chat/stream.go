@@ -397,25 +397,26 @@ func (m *transcript) outputTail(width int) []string {
 }
 
 func (m *transcript) visibleLines(width, available int, now *chatEntry) []string {
-	lines, scroll := m.live.lines, 0
-	switch {
-	case m.history != nil:
+	lines, scroll := slices.Clone(m.live.lines), 0
+	if m.history != nil {
 		lines, scroll = m.history.lines, m.history.scroll
-	case len(lines) == 0:
-		steps := m.live.explored
+	} else {
+		if len(lines) == 0 {
+			steps := m.live.explored
+			if last := len(steps) - 1; now == nil && last >= 0 && steps[last].role == "tool" && !m.show.output {
+				steps, now = steps[:last], &steps[last] // It stands apart until the next one, so nothing moves.
+			}
+			lines = groupRows(steps, width-gutter, m.show, true)
+		}
 		if now != nil {
-			steps = append(slices.Clone(steps), *now)
+			if len(lines) > 0 {
+				lines = append(lines, "")
+			}
+			lines = append(lines, stepLine(*now, width-gutter, true))
+			if m.show.output {
+				lines = append(lines, m.outputTail(width-gutter)...)
+			}
 		}
-		lines = groupRows(steps, width-gutter, m.show, true)
-		if m.show.output {
-			lines = append(lines, m.outputTail(width-gutter)...)
-		} else if n := len(lines) - 1; n > 0 && lines[n-1] != "" && steps[len(steps)-1].role != "thinking" {
-			lines = slices.Insert(lines, n, "") // The latest step stands apart, so nothing moves as it changes.
-		}
-	case now != nil:
-		lines = append(slices.Clone(lines), "", stepLine(*now, width-gutter, true))
-	}
-	if m.history == nil {
 		lines = hang(lines)
 	}
 	end := clamp(len(lines)-scroll, min(available, len(lines)), len(lines))

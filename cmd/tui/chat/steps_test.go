@@ -86,7 +86,7 @@ func TestApprovalPagesPreserveCommandAndExtraArguments(t *testing.T) {
 	}
 }
 
-func TestStepsFold(t *testing.T) {
+func TestStepsStayListed(t *testing.T) {
 	step := func(command string, status agent.ToolStatus) chatEntry {
 		return newChatEntry(chatEntry{role: "tool", detail: "bash", status: status, args: map[string]any{"command": command}, content: "output of " + command})
 	}
@@ -98,7 +98,8 @@ func TestStepsFold(t *testing.T) {
 	if got := rows(false, false, many[1]); got != "Ran ls" {
 		t.Errorf("one step = %q", got)
 	}
-	if got := rows(false, false, many...); got != "Read config.ts, ran 2 commands, 1 failed" {
+	seven := append(many, step("a", agent.ToolStatusDone), step("b", agent.ToolStatusDone), step("c", agent.ToolStatusDone), step("d", agent.ToolStatusDone))
+	if got := rows(false, false, seven...); got != "Read config.ts, ran 2 commands, 1 failed\nRan a\nRan b\nRan c\nRan d" || got != rows(true, false, seven...) {
 		t.Errorf("steps in a row = %q", got)
 	}
 	if got := rows(true, false, append(many, step("pwd", agent.ToolStatusRunning))...); got != "Read src/config.ts\nRan ls\nRan make failed\nRunning pwd" {
@@ -161,8 +162,20 @@ func TestWaitingIsAStep(t *testing.T) {
 	see("many steps", "Ran 2 commands\nRan go test ./c\nRan go test ./d\nRan go test ./e\nRan go test ./f\n\nThinking.")
 	wait(2 * time.Second)
 	see("a long read", "Ran 2 commands\nRan go test ./c\nRan go test ./d\nRan go test ./e\nRan go test ./f\n\nReading 12K tokens...   2s")
+	m.transcript.size = m.layout
+	rows := func() int {
+		n := strings.Count(m.View(), "\n")
+		for _, b := range m.transcript.blocks {
+			n += b.height(80)
+		}
+		return n
+	}
+	working := rows()
 	emit(&agent.MessageDelta{Content: "Hello"})
 	see("words", "Hello")
+	if replying := rows(); replying != working {
+		t.Fatalf("the reply moved the prompt from row %d to %d", working, replying)
+	}
 	wait(2 * time.Second)
 	see("a pause", "Hello\n\nWorking...   2s")
 }
