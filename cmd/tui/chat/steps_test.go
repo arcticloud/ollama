@@ -180,6 +180,15 @@ func TestWaitingIsAStep(t *testing.T) {
 	see("a pause", "Hello\n\nWorking...   2s")
 }
 
+func TestThinkingGoesUnderTheSteps(t *testing.T) {
+	m := chatModel{layout: newLayout(80, 30), turn: testTurn(t)}
+	m.Update(agent.Event{Payload: &agent.ToolFinished{ToolName: "bash", ToolStatus: agent.ToolStatusDone, Args: map[string]any{"command": "ls"}}})
+	m.Update(agent.Event{Payload: &agent.ThinkingDelta{Thinking: "Hm."}})
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "  Ran ls\n\n  Hm.\n") {
+		t.Fatal(view)
+	}
+}
+
 func TestSaysWhenTheModelLoads(t *testing.T) {
 	m := chatModel{turn: testTurn(t)}
 	m.state.Model = "qwen4"

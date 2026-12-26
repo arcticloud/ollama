@@ -397,22 +397,25 @@ func (m *transcript) outputTail(width int) []string {
 }
 
 func (m *transcript) visibleLines(width, available int, now *chatEntry) []string {
-	lines, scroll := slices.Clone(m.live.lines), 0
+	var lines []string
+	scroll := 0
 	if m.history != nil {
 		lines, scroll = m.history.lines, m.history.scroll
 	} else {
-		if len(lines) == 0 {
-			steps := m.live.explored
-			if last := len(steps) - 1; now == nil && last >= 0 && steps[last].role == "tool" && !m.show.output {
-				steps, now = steps[:last], &steps[last] // It stands apart until the next one, so nothing moves.
-			}
-			lines = groupRows(steps, width-gutter, m.show, true)
+		steps, words := m.live.explored, m.live.lines
+		if last := len(steps) - 1; now == nil && len(words) == 0 && last >= 0 && steps[last].role == "tool" && !m.show.output {
+			steps, now = steps[:last], &steps[last] // It stands apart until the next one, so nothing moves.
 		}
-		if now != nil {
-			if len(lines) > 0 {
+		add := func(rows ...string) {
+			if len(lines) > 0 && len(rows) > 0 {
 				lines = append(lines, "")
 			}
-			lines = append(lines, stepLine(*now, width-gutter, true))
+			lines = append(lines, rows...)
+		}
+		add(groupRows(steps, width-gutter, m.show, true)...)
+		add(words...)
+		if now != nil {
+			add(stepLine(*now, width-gutter, true))
 			if m.show.output {
 				lines = append(lines, m.outputTail(width-gutter)...)
 			}
