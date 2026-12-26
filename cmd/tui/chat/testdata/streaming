@@ -667,13 +667,15 @@ def run(server, root, binary, screens, compaction_only):
         screen("39-again", "› 1. Approve once", "·  ask")
         tm("send-keys", "3")
         screen("40-declined", "Finished Run the check after full", "denied", "shift+tab permissions")
-        # A single prompt never asks, even in a TTY.
+        # A single prompt skips tools that need approval, even in a TTY.
         tm("new-window", "-c", str(project), shlex.join(
             [*agent_run, "writer", "--permission-mode", "ask", "Run the check once"]) + "; read hold")
         screen("41-single", "Skipped: echo checking", "Finished Run the check once", editor=False, absent=("Approve once",))
         tm("new-window", "-c", str(home), shlex.join(
             [*agent_run, "writer", "--permission-mode", "ask", "Run the check once"]) + "; read hold")
-        screen("42-single-home", "run from a project folder", editor=False, absent=("Work here anyway?",))
+        screen("42-single-home", "in your home folder", "Work here anyway?", editor=False)
+        tm("send-keys", "Enter")
+        screen("42-single-home-result", "Skipped: echo checking", "Finished Run the check once", editor=False)
         tm("new-window", "-c", str(root), shlex.join([*agent_run, "writer", "--permission-mode", "ask"]) + "; read hold")
         screen("42-above-home", "a folder above your home folder", "Work here anyway?", editor=False)
         assert server.tags_requests == 1, "single-prompt run fetched the picker inventory"

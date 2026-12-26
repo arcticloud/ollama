@@ -196,7 +196,7 @@ func runAgentSession(cmd *cobra.Command, client *api.Client, opts runOptions, in
 	t.verbose, _ = cmd.Flags().GetBool("verbose")
 	t.autoVerify, _ = cmd.Flags().GetBool("x-auto-verify")
 	if t.homePending && agent.SupportsTasks(info.Capabilities) && opts.Format == "" {
-		if !terminal || opts.Prompt != "" {
+		if !terminal {
 			return fmt.Errorf("you're in %s; run from a project folder to use tools", homePlace(dir))
 		}
 		ok, err := tui.RunConfirm(fmt.Sprintf("You're in %s, so %s could read any of your files.\nWork here anyway?", homePlace(dir), tui.TerminalText(opts.Model)))
