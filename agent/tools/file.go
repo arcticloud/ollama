@@ -99,8 +99,23 @@ var sensitivePathNames = []string{
 var sensitiveDirNames = map[string]bool{".ssh": true, ".aws": true, ".gnupg": true, ".kube": true, ".docker": true}
 
 var (
-	protectedEditNames = []string{"agents.md", "claude.md", "gemini.md", "*profile.ps1"}
-	protectedEditDirs  = map[string]bool{"launchagents": true, "launchdaemons": true, "start menu": true, "autostart": true}
+	protectedEditNames = []string{
+		"agents.md", "claude.md", "gemini.md", ".mcp.json", ".claude.json",
+		".gitconfig", ".gitmodules", ".envrc", ".ripgreprc", "*profile.ps1",
+		".bashrc", ".bash_profile", ".bash_login", ".bash_aliases", ".bash_logout",
+		".zshrc", ".zprofile", ".zshenv", ".zlogin", ".zlogout", ".profile",
+		".yarnrc", ".yarnrc.yml", ".pnp.cjs", ".pnp.loader.mjs", ".pnpmfile.cjs", "bunfig.toml", ".bunfig.toml",
+		".bazelrc", ".bazelversion", ".bazeliskrc", "gradle-wrapper.properties", "maven-wrapper.properties",
+		".pre-commit-config.yaml", "lefthook.yml", "lefthook.yaml", ".lefthook.yml", ".lefthook.yaml",
+		".devcontainer.json", "pyrightconfig.json",
+	}
+	protectedEditDirs = map[string]bool{
+		".git": true, ".config/git": true, ".husky": true,
+		".agents": true, ".ollama": true, ".claude": true,
+		".vscode": true, ".idea": true, ".devcontainer": true,
+		".cargo": true, ".yarn": true, ".mvn": true,
+		"launchagents": true, "launchdaemons": true, "start menu": true, "autostart": true,
+	}
 )
 
 func sensitivePath(path string) bool {
@@ -108,6 +123,8 @@ func sensitivePath(path string) bool {
 }
 
 func protectedEdit(path string) bool {
+	// Claude Code keeps whole checkouts here, not settings.
+	path = strings.ReplaceAll(filepath.ToSlash(path), "/.claude/worktrees/", "/")
 	return matchesPath(path, protectedEditNames, protectedEditDirs)
 }
 
@@ -116,15 +133,12 @@ func matchesPath(path string, names []string, dirs map[string]bool) bool {
 	if len(parts) == 0 {
 		return false
 	}
-	for _, part := range parts[:len(parts)-1] {
-		if dirs[part] {
+	for i, part := range parts {
+		if dirs[part] || i > 0 && dirs[parts[i-1]+"/"+part] {
 			return true
 		}
 	}
 	base := parts[len(parts)-1]
-	if dirs[base] {
-		return true
-	}
 	for _, pattern := range names {
 		if ok, _ := filepath.Match(pattern, base); ok {
 			return true
@@ -262,7 +276,7 @@ func (projectEdit) IsProjectEdit(args map[string]any, workingDir string) bool {
 
 	var current string
 	for part := range strings.SplitSeq(rel, string(filepath.Separator)) {
-		if strings.HasPrefix(part, ".") || windowsAlias.MatchString(part) {
+		if windowsAlias.MatchString(part) {
 			return false
 		}
 		current = filepath.Join(current, part)
