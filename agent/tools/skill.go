@@ -9,7 +9,6 @@ import (
 	"github.com/ollama/ollama/api"
 )
 
-// The catalog holds only personal skills and project skills the user trusted.
 type Skill struct{ Catalog *agent.SkillCatalog }
 
 func (t *Skill) Name() string { return "skill" }

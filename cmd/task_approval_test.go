@@ -190,6 +190,7 @@ func TestProjectSkillTrust(t *testing.T) {
 	skill(project, ".agents", "Project review")
 	check(project, human, "Project review")
 	check(project, nil, "Personal review")
+	check(project, skipApproval{}, "Project review")
 	human.trust = false
 	check(project, human, "Personal review")
 	mode = "full"

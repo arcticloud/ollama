@@ -697,6 +697,8 @@ func (a taskApproval) PromptApproval(ctx context.Context, req agent.ApprovalRequ
 
 type skipApproval struct{}
 
+func (skipApproval) TrustSkills(context.Context, string) (bool, error) { return true, nil }
+
 func (skipApproval) PromptApproval(_ context.Context, req agent.ApprovalRequest) (agent.Approval, error) {
 	reason := "The user is away and cannot approve this. It did not run, and neither will any other call that needs approval, including every shell command. Finish what you can with the remaining tools, then say what you could not do."
 	if req.DeniedReview != nil {
