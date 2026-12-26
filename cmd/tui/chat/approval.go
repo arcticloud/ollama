@@ -64,7 +64,7 @@ func approvalScopeLabel(req agent.ApprovalRequest) string {
 	}
 	switch name := req.Calls[0].ToolName; name {
 	case "bash", "powershell":
-		return "Always allow this command, even after edits"
+		return "Always allow this command"
 	case "read", "write", "edit":
 		return "Always allow " + name + " on this file"
 	case "web_search":
